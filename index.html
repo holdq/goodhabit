@@ -335,10 +335,22 @@ function loadLocal(){
   try{var s=localStorage.getItem(LS_DATA); return s?normalize(JSON.parse(s)):blankData()}
   catch(e){return blankData()}
 }
+function inferGH(){
+  try{
+    var h=location.hostname||"";
+    if(/\.github\.io$/i.test(h)){
+      var owner=h.split(".")[0];
+      var seg=(location.pathname||"").split("/").filter(function(x){return x});
+      if(owner&&seg.length)return {owner:owner,repo:decodeURIComponent(seg[0])};
+    }
+  }catch(e){}
+  return {owner:"",repo:""};
+}
 function loadGH(){
+  var inf=inferGH();
   try{var s=localStorage.getItem(LS_GH); var g=s?JSON.parse(s):{};
-    return {owner:g.owner||"",repo:g.repo||"",branch:g.branch||"main",path:g.path||"data.json",token:g.token||""}}
-  catch(e){return {owner:"",repo:"",branch:"main",path:"data.json",token:""}}
+    return {owner:g.owner||inf.owner,repo:g.repo||inf.repo,branch:g.branch||"main",path:g.path||"data.json",token:g.token||""}}
+  catch(e){return {owner:inf.owner,repo:inf.repo,branch:"main",path:"data.json",token:""}}
 }
 var data=loadLocal();
 var gh=loadGH();
@@ -754,7 +766,7 @@ function settingsTab(){
     '</div>'+
     '<div class="field"><label for="ghToken">Fine-grained token（只限呢個 repo 嘅 Contents 讀寫）</label>'+
     '<input type="password" id="ghToken" value="" autocomplete="off" placeholder="'+(gh.token?"已儲存 token（留空即保留，輸入新嘅即更換）":"貼上 token，小朋友裝置唔好填")+'">'+
-    '<p class="hint">小朋友 iPad 只填 owner 同 repo，唔好填 token，咁佢哋只可以睇，改唔到數據。</p></div>'+
+    '<p class="hint">喺 GitHub Pages 開呢頁嗰陣，owner 同 repo 會自動填好，小朋友 iPad 唔使做任何設定就可以睇最新進度。只有家長裝置先填 token。</p></div>'+
     '<div style="display:flex;gap:12px;flex-wrap:wrap">'+
       '<button class="btn" type="button" data-act="save-gh">儲存同步設定</button>'+
       '<button class="btn ghost" type="button" data-act="sync-now">即刻由 GitHub 讀取</button>'+
@@ -977,7 +989,7 @@ document.addEventListener("click",function(ev){
   }
   else if(act==="clear-gh"){
     confirmModal("清除同步設定","會刪走呢部裝置儲存嘅 owner、repo 同 token，返去本機模式。貼紙數據唔受影響。","確定清除",function(){
-      gh={owner:"",repo:"",branch:"main",path:"data.json",token:""}; sync.sha=null;
+      gh=loadGH(); gh.token=""; sync.sha=null;
       try{localStorage.removeItem(LS_GH)}catch(e){}
       setSync("local"); render(); toast("同步設定已清除");
     },true);
