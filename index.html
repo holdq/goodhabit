@@ -551,7 +551,7 @@ function renderHome(){
     '<div class="kid-cards">'+cards+'</div>'+
     '<div class="rules">'+
       '<div class="rule"><h3>獎過程，唔獎分數</h3><p>專心溫習、自己檢查、唔放棄——做到過程就值得一張貼紙，結果唔影響。</p></div>'+
-      '<div class="rule"><h3>每星期最多 3 張</h3><p>慢慢嚟，先至珍貴。大約七星期貼滿 20 張，節奏啱啱好。</p></div>'+
+      '<div class="rule"><h3>做到就貼一張</h3><p>每次完成目標都值得記低，唔設上限。貼紙記錄嘅係努力，唔係分數。</p></div>'+
       '<div class="rule"><h3>畢業係榮譽</h3><p>習慣連續一星期唔使提就畢業，攞徽章，之後變成自己嘅本事，唔再重複攞貼紙。</p></div>'+
     '</div>';
 }
@@ -691,8 +691,8 @@ function issueTab(){
     '<div class="field"><label>派俾邊個</label>'+segKid(form.kid,"issue-kid")+'</div>'+
     '<div class="field"><label>類別</label><div class="seg">'+CATEGORIES.map(function(c){
       return '<button type="button" data-act="issue-cat" data-cat="'+c+'" class="'+(form.category===c?"on":"")+'" aria-pressed="'+(form.category===c)+'">'+c+'</button>';
-    }).join("")+'</div><p class="hint">建議每星期 2 張學習過程 + 1 張自律習慣。</p></div>'+
-    '<div class="week-note'+(wc.total>=3?" over":"")+'" id="weekNote"></div>'+
+    }).join("")+'</div><p class="hint">兩類都可以隨時派，唔設每日或每週上限。</p></div>'+
+    '<div class="week-note" id="weekNote"></div>'+
     '<div class="field"><label for="issueText">我做到咩</label><input type="text" id="issueText" maxlength="60" placeholder="例如：默書分三日溫，自己完成檢查" autocomplete="off">'+
     '<div class="chips">'+chips.map(function(c){return '<button type="button" data-act="chip" data-text="'+esc(c)+'">'+esc(c)+'</button>'}).join("")+'</div></div>'+
     '<div class="field"><label for="issueDate">日期</label><input type="date" aria-label="貼紙日期" id="issueDate" value="'+today+'"></div>'+
@@ -702,9 +702,8 @@ function updateWeekNote(){
   var el=$("#weekNote"); if(!el) return;
   var date=($("#issueDate")&&$("#issueDate").value)||todayHK();
   var wc=weekCount(form.kid,date);
-  el.className="week-note"+(wc.total>=3?" over":"");
-  el.innerHTML=KIDS[form.kid].name+" 喺嗰個星期（"+esc(fmtDate(wc.range.mon))+" 至 "+esc(fmtDate(wc.range.sun))+"）已經有 <strong>"+wc.total+"</strong> 張貼紙（學習過程 "+wc.learn+" 張、自律習慣 "+wc.self+" 張）。"+
-    (wc.total>=3?"<br>已經達到每星期上限 3 張，再派會彈警告，要你確認。":"每星期上限 3 張。");
+  el.className="week-note";
+  el.innerHTML=KIDS[form.kid].name+" 喺嗰個星期（"+esc(fmtDate(wc.range.mon))+" 至 "+esc(fmtDate(wc.range.sun))+"）已經有 <strong>"+wc.total+"</strong> 張貼紙（學習過程 "+wc.learn+" 張、自律習慣 "+wc.self+" 張）。唔設每週上限，做到就貼。";
 }
 function manageTab(){
   var k=form.manageKid, d=kidData(k);
@@ -820,7 +819,6 @@ function issueSticker(){
   if(!text){toast("請寫低佢做到咩，貼紙先有意義");$("#issueText").focus();return}
   var d=kidData(form.kid);
   if(d.stickers.length>=20){toast(KIDS[form.kid].name+" 已經貼滿 20 張，請先開新一輪");return}
-  var wc=weekCount(form.kid,date);
   var doIssue=function(){
     d.stickers.push({id:uid(),date:date,category:form.category,text:text});
     var count=d.stickers.length;
@@ -834,11 +832,7 @@ function issueSticker(){
         '<div class="actions"><button class="btn" type="button" data-act="modal-close">一齊慶祝</button></div>');
     }
   };
-  if(wc.total>=3){
-    confirmModal("已經達到每星期上限",
-      KIDS[form.kid].name+" 喺嗰個星期已經有 "+wc.total+" 張貼紙（上限 3 張）。貼紙太易攞會貶值，確定要再派第 "+(wc.total+1)+" 張？",
-      "確定再派",doIssue,false);
-  }else doIssue();
+  doIssue();
 }
 function editSticker(k,id){
   var s=kidData(k).stickers.filter(function(x){return x.id===id})[0]; if(!s) return;
