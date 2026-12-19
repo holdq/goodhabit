@@ -132,6 +132,7 @@ button{cursor:pointer}
 .records .txt{font-size:19px;font-weight:800;line-height:1.5}
 .records .when{color:var(--muted);font-weight:700;font-size:15px;margin-top:2px}
 .tag{display:inline-block;border-radius:999px;padding:2px 12px;font-size:14px;font-weight:900;background:var(--gold-soft);border:1.5px solid var(--gold);color:inherit}
+.pdots{display:flex;gap:12px;margin:14px 0}.pdot{width:56px;height:56px;border-radius:50%;border:3px dashed var(--line);background:var(--surface2);display:grid;place-items:center;font-size:22px;font-weight:900;color:var(--muted)}.pdot.on.devin{background:radial-gradient(circle at 32% 28%,var(--devin-accent),var(--devin) 70%);color:#fff;border-style:solid}.pdot.on.jenson{background:radial-gradient(circle at 32% 28%,var(--jenson-accent),var(--jenson) 70%);color:#fff;border-style:solid}
 .empty-note{color:var(--muted);font-size:18px;font-weight:700;line-height:1.7;text-align:center;padding:22px 10px}
 .badges{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
 @media(max-width:820px){.badges{grid-template-columns:repeat(3,1fr)}}
@@ -297,7 +298,7 @@ function icon(name,size){
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100" aria-hidden="true">'+(paths[name]||paths.star)+'</svg>';
 }
 /* ============ 數據層 ============ */
-function blankKid(){return {round:1,goals:["","",""],stickers:[],badges:[],archive:[]}}
+function blankKid(){return {round:1,goals:["","",""],stickers:[],badges:[],archive:[],piano:[],pianoRedeemedAt:"2026-12-19"}}
 function blankData(){
   return {version:1,updatedAt:null,
     settings:{
@@ -323,6 +324,9 @@ function normalize(raw){
         category:CATEGORIES.indexOf(x.category)>=0?x.category:CATEGORIES[0],text:x.text};});
     if(Array.isArray(s.badges)) t.badges=s.badges.filter(function(x){return x&&BADGES.some(function(b){return b.id===x.badgeId})}).map(function(x){
       return {id:x.id||uid(),badgeId:x.badgeId,date:/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")?x.date:todayHK(),note:typeof x.note==="string"?x.note:""};});
+    if(Array.isArray(s.piano)) t.piano=s.piano.filter(function(x){return x&&/^\d{4}-\d{2}-\d{2}$/.test(x.date||"")}).map(function(x){
+      return {id:x.id||uid(),date:x.date,minutes:Math.max(0,Math.floor(Number(x.minutes)||0)),focus:typeof x.focus==="string"?x.focus:""};});
+    if(/^\d{4}-\d{2}-\d{2}$/.test(s.pianoRedeemedAt||"")) t.pianoRedeemedAt=s.pianoRedeemedAt;
     if(Array.isArray(s.archive)) t.archive=s.archive.filter(function(a){return a&&Array.isArray(a.stickers)}).map(function(a){
       return {round:Number(a.round)||1,completedAt:a.completedAt||null,
         stickers:a.stickers.filter(function(x){return x&&typeof x.text==="string"}).map(function(x){
@@ -357,7 +361,7 @@ var gh=loadGH();
 var sync={status:"local",msg:"",sha:null,lastSync:Number(localStorage.getItem(LS_SYNC)||0)||null,busy:false};
 var view={name:"home",kid:null};
 var unlocked=false, adminTab="issue";
-var form={kid:"devin",category:CATEGORIES[0],badgeKid:"devin",badgeId:null,manageKid:"devin"};
+var form={kid:"devin",category:CATEGORIES[0],badgeKid:"devin",badgeId:null,manageKid:"devin",pianoKid:"devin"};
 var pinEntry="", pinStage="enter", pinFirst="";
 
 function persistLocal(){
@@ -561,6 +565,29 @@ function renderHome(){
       '<div class="rule"><h3>畢業係榮譽</h3><p>習慣連續一星期唔使提就畢業，攞徽章，之後變成自己嘅本事，唔再重複攞貼紙。</p></div>'+
     '</div>';
 }
+function addDaysIso(iso,n){var d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
+function pianoStatus(k){
+  var d=kidData(k), today=todayHK(), from=addDaysIso(today,-6), last=d.pianoRedeemedAt||"";
+  var days={};
+  d.piano.forEach(function(x){ if(x.date>last&&x.date>=from&&x.date<=today) days[x.date]=true; });
+  var count=Object.keys(days).length;
+  return {count:count,canRedeem:count>=4,from:from,today:today};
+}
+function pianoDots(k,count){
+  var out="";
+  for(var i=0;i<4;i++) out+='<span class="pdot'+(i<count?" on "+k:"")+'">'+(i<count?"♪":(i+1))+'</span>';
+  return '<div class="pdots" aria-label="練琴進度 '+Math.min(count,4)+' / 4">'+out+'</div>';
+}
+function pianoKidSection(k){
+  var d=kidData(k), st=pianoStatus(k);
+  var recent=d.piano.slice().sort(function(a,b){return b.date<a.date?-1:1}).slice(0,6);
+  var list=recent.length?'<ul class="records">'+recent.map(function(x){
+    return '<li><span class="ico '+k+'">'+icon("star",24)+'</span><span class="txt">'+esc(fmtDate(x.date))+' 專心練琴'+(x.minutes?" "+x.minutes+" 分鐘":"")+(x.focus?'：'+esc(x.focus):"")+'</span></li>';}).join("")+'</ul>'
+    :'<p class="empty-note">未有練琴紀錄。專心練一次，就記一次。</p>';
+  return '<section class="section"><h2>練琴小音符</h2><p class="sub">最近 7 日專心練琴儲滿 4 次（每日最多計 1 次），就可以換一張貼紙。彈錯唔緊要，專心練先算。</p>'+
+    pianoDots(k,Math.min(st.count,4))+
+    '<p style="font-size:19px;font-weight:800;margin:6px 0 14px">最近 7 日：'+st.count+' / 4 次'+(st.canRedeem?'　儲滿喇，等爸爸媽媽派貼紙！':"")+'</p>'+list+'</section>';
+}
 function renderKid(k){
   var d=kidData(k), count=d.stickers.length, next=nextMilestone(count);
   var goals=d.goals.map(function(g,i){
@@ -606,7 +633,7 @@ function renderKid(k){
       '<div class="progress" role="progressbar" aria-valuenow="'+count+'" aria-valuemin="0" aria-valuemax="20"><i style="width:'+(count*5)+'%"></i></div>'+
       '<div class="next">'+(next?"距離下一個慶祝仲差 "+(next-count)+" 張，加油！":"20 張齊晒，係大慶祝時間！")+'</div></section>'+
     celebrationHTML(k)+
-    '<section class="section"><h2>本週目標</h2><p class="sub">今個星期專心做好呢三樣，逐樣嚟，唔使急。</p><ol class="goals">'+goals+'</ol></section>'+
+    '<section class="section"><h2>本週目標</h2><p class="sub">今個星期專心做好呢三樣，逐樣嚟，唔使急。</p><ol class="goals">'+goals+'</ol></section>'+pianoKidSection(k)+
     '<section class="section"><h2>貼紙牆</h2><p class="sub">撳一格可以睇返嗰日做到咩。第 5、10、15 張係小慶祝，第 20 張係大慶祝。</p><div class="row-labels">'+rows+'</div></section>'+
     '<section class="section"><h2>貼紙記錄</h2>'+(records?'<ul class="records">'+records+'</ul>':'<p class="empty-note">未有貼紙。完成第一個目標之後，第一張貼紙就會出現喺度。</p>')+archive+'</section>'+
     '<section class="section"><h2>已畢業徽章（'+d.badges.length+' 枚）</h2><p class="sub">習慣連續一星期唔使提，就會畢業攞徽章。徽章唔計入 20 格，係一份榮譽。</p>'+
@@ -711,6 +738,26 @@ function updateWeekNote(){
   el.className="week-note";
   el.innerHTML=KIDS[form.kid].name+" 喺嗰個星期（"+esc(fmtDate(wc.range.mon))+" 至 "+esc(fmtDate(wc.range.sun))+"）已經有 <strong>"+wc.total+"</strong> 張貼紙（學習過程 "+wc.learn+" 張、自律習慣 "+wc.self+" 張）。唔設每週上限，做到就貼。";
 }
+function pianoTab(){
+  var k=form.pianoKid, d=kidData(k), st=pianoStatus(k), today=todayHK();
+  var chips=["慢練難位","分段練","自己數拍子","自己檢查","專心完成一首"];
+  var recent=d.piano.slice().sort(function(a,b){return b.date<a.date?-1:1}).slice(0,10);
+  var list=recent.length?'<ul class="admin-list">'+recent.map(function(x){
+    return '<li><span class="grow"><span class="txt">'+esc(fmtDate(x.date))+' 專心練琴'+(x.minutes?" "+x.minutes+" 分鐘":"")+(x.focus?'：'+esc(x.focus):"")+'</span></span>'+
+      '<button class="btn small danger" type="button" data-act="piano-delete" data-id="'+x.id+'">刪除</button></li>';}).join("")+'</ul>'
+    :'<p class="empty-note">未有練琴紀錄。</p>';
+  return '<section class="section"><h2>練琴紀錄</h2><p class="sub">最近 7 日儲滿 4 次專心練琴（每日最多計 1 次）換一張貼紙。獎專心過程，彈錯唔影響。</p>'+
+    '<div class="field"><label>邊個小朋友</label>'+segKid(k,"piano-kid")+'</div>'+
+    pianoDots(k,Math.min(st.count,4))+
+    '<p style="font-size:18px;font-weight:800;margin:4px 0 16px">最近 7 日：'+st.count+' / 4 次'+(st.canRedeem?'　可以換貼紙喇！':"")+'</p>'+
+    '<div class="field"><label for="pianoDate">日期</label><input type="date" aria-label="練琴日期" id="pianoDate" value="'+today+'"></div>'+
+    '<div class="field"><label for="pianoMinutes">練咗幾多分鐘</label><input type="text" id="pianoMinutes" inputmode="numeric" value="15" aria-label="練琴分鐘"></div>'+
+    '<div class="field"><label for="pianoFocus">專心做到咩</label><input type="text" id="pianoFocus" maxlength="40" placeholder="例如：慢練難位" autocomplete="off">'+
+    '<div class="chips">'+chips.map(function(c){return '<button type="button" data-act="piano-chip" data-text="'+esc(c)+'">'+esc(c)+'</button>'}).join("")+'</div></div>'+
+    '<button class="btn '+k+'" type="button" data-act="piano-add" style="width:100%;font-size:19px;min-height:56px">記錄一次專心練琴</button>'+
+    '<button class="btn" type="button" data-act="piano-redeem" '+(st.canRedeem?"":"disabled")+' style="width:100%;font-size:19px;min-height:56px;margin-top:12px">儲滿 4 次，換一張貼紙</button>'+
+    '<h3 style="margin:24px 0 10px">最近紀錄</h3>'+list+'</section>';
+}
 function manageTab(){
   var k=form.manageKid, d=kidData(k);
   var list=d.stickers.map(function(s,i){
@@ -803,8 +850,8 @@ function settingsTab(){
 }
 function renderAdmin(){
   if(!unlocked){renderPin();return}
-  var tabs=[["issue","派貼紙"],["manage","管理記錄"],["goals","本週目標"],["badges","畢業徽章"],["settings","設定與同步"]];
-  var body=adminTab==="issue"?issueTab():adminTab==="manage"?manageTab():adminTab==="goals"?goalsTab():adminTab==="badges"?badgesTab():settingsTab();
+  var tabs=[["issue","派貼紙"],["piano","練琴紀錄"],["manage","管理記錄"],["goals","本週目標"],["badges","畢業徽章"],["settings","設定與同步"]];
+  var body=adminTab==="issue"?issueTab():adminTab==="piano"?pianoTab():adminTab==="manage"?manageTab():adminTab==="goals"?goalsTab():adminTab==="badges"?badgesTab():settingsTab();
   $("#main").innerHTML=
     '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:34px;margin:10px auto 10px 0">家長後台</h1>'+
     '<button class="btn ghost small" type="button" data-act="go-home">小朋友頁面</button>'+
@@ -946,6 +993,41 @@ document.addEventListener("click",function(ev){
         d2.round+=1; d2.stickers=[];
         saveAndSync(); toast(KIDS[kid].name+" 第 "+d2.round+" 輪開始啦");
       },false);
+  }
+  else if(act==="piano-kid"){form.pianoKid=el.getAttribute("data-kid");render()}
+  else if(act==="piano-chip"){$("#pianoFocus").value=el.getAttribute("data-text");$("#pianoFocus").focus()}
+  else if(act==="piano-add"){
+    var pdate=$("#pianoDate").value||todayHK();
+    var pmin=Math.max(0,Math.floor(Number($("#pianoMinutes").value)||0));
+    var pfocus=($("#pianoFocus").value||"").trim();
+    var pd=kidData(form.pianoKid);
+    var sameDay=pd.piano.some(function(x){return x.date===pdate});
+    pd.piano.push({id:uid(),date:pdate,minutes:pmin,focus:pfocus});
+    saveAndSync();
+    var pst=pianoStatus(form.pianoKid);
+    toast(sameDay?"記好啦。嗰日已經計咗一次，進度 "+pst.count+" / 4":"記好啦！最近 7 日 "+pst.count+" / 4 次"+(pst.canRedeem?"，可以換貼紙喇！":""));
+  }
+  else if(act==="piano-delete"){
+    var pid=el.getAttribute("data-id"), pd2=kidData(form.pianoKid);
+    pd2.piano=pd2.piano.filter(function(x){return x.id!==pid});
+    saveAndSync(); toast("刪走咗嗰次紀錄");
+  }
+  else if(act==="piano-redeem"){
+    var rk=form.pianoKid, rd=kidData(rk), rst=pianoStatus(rk);
+    if(!rst.canRedeem){toast("未儲滿 4 次");return}
+    if(rd.stickers.length>=20){toast(KIDS[rk].name+" 已經貼滿 20 張，請先開新一輪");return}
+    rd.stickers.push({id:uid(),date:todayHK(),category:"自律習慣",text:"一星期專心練琴4次"});
+    rd.pianoRedeemedAt=todayHK();
+    saveAndSync();
+    var rcount=rd.stickers.length;
+    toast("換好啦！"+KIDS[rk].name+" 而家有 "+rcount+" 張貼紙");
+    if(rcount%5===0){
+      starBurst();
+      openModal('<div aria-hidden="true" style="color:var(--gold)">'+icon("star",70)+'</div>'+
+        '<h3>'+(rcount===20?"20 張齊晒，大慶祝！":rcount+" 張，小慶祝！")+'</h3>'+
+        '<p>'+esc(rcount===20?data.settings.bigCelebration:data.settings.smallCelebration)+'</p>'+
+        '<div class="actions"><button class="btn" type="button" data-act="modal-close">一齊慶祝</button></div>');
+    }
   }
   else if(act==="save-goals"){
     ["devin","jenson"].forEach(function(k){
