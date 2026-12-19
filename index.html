@@ -1021,7 +1021,12 @@ document.addEventListener("keydown",function(ev){
   try{kidParam=new URLSearchParams(window.location.search).get("kid")}catch(e){}
   if(kidParam&&KIDS[kidParam]) view={name:"kid",kid:kidParam};
   render();
-  if(ghConfigured()) fetchRemote();
+  if(ghConfigured()){
+    fetchRemote();
+    setInterval(function(){ if(!document.hidden) fetchRemote(); },60000);
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) fetchRemote(); });
+    window.addEventListener("focus",function(){ fetchRemote(); });
+  }
   else setSync("local");
 })();
 </script>
