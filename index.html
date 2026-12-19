@@ -419,7 +419,10 @@ function fetchRemote(){
         if(!r.ok) throw new Error("GitHub 回應 "+r.status);
         return r.json().then(function(j){
           sync.sha=j.sha||null;
-          data=normalize(JSON.parse(b64decode(j.content)));
+          var remote=normalize(JSON.parse(b64decode(j.content)));
+          var localT=Date.parse(data.updatedAt||0)||0, remoteT=Date.parse(remote.updatedAt||0)||0;
+          if(localT>remoteT){ render(); return pushRemote(false); }
+          data=remote;
           try{localStorage.setItem(LS_DATA,JSON.stringify(data))}catch(e){}
           sync.lastSync=Date.now(); localStorage.setItem(LS_SYNC,String(sync.lastSync));
           setSync("online"); render(); return true;
@@ -431,7 +434,10 @@ function fetchRemote(){
     req=fetch(raw,{cache:"no-store"}).then(function(r){
       if(!r.ok) throw new Error("讀唔到 data.json（"+r.status+"）");
       return r.json().then(function(j){
-        data=normalize(j);
+        var remote=normalize(j);
+        var localT=Date.parse(data.updatedAt||0)||0, remoteT=Date.parse(remote.updatedAt||0)||0;
+        if(localT>remoteT){ setSync("readonly"); render(); toast("呢部機有未同步嘅改動，GitHub 上面未有。請用家長裝置入 token 後同步。"); return true; }
+        data=remote;
         try{localStorage.setItem(LS_DATA,JSON.stringify(data))}catch(e){}
         sync.lastSync=Date.now(); localStorage.setItem(LS_SYNC,String(sync.lastSync));
         setSync("readonly"); render(); return true;
@@ -832,7 +838,9 @@ function issueSticker(){
         '<div class="actions"><button class="btn" type="button" data-act="modal-close">一齊慶祝</button></div>');
     }
   };
-  doIssue();
+  if(ghConfigured()&&!gh.token){
+    confirmModal("呢部機未同步去 GitHub","呢部裝置冇 GitHub token，貼紙只會存喺呢部機，iPad 睇唔到。建議先去後台「同步設定」入 token。仍然要派？","仍然派",doIssue,false);
+  }else doIssue();
 }
 function editSticker(k,id){
   var s=kidData(k).stickers.filter(function(x){return x.id===id})[0]; if(!s) return;
