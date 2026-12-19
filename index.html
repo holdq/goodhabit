@@ -568,10 +568,18 @@ function renderHome(){
 function addDaysIso(iso,n){var d=new Date(iso+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 function pianoStatus(k){
   var d=kidData(k), today=todayHK(), from=addDaysIso(today,-6), last=d.pianoRedeemedAt||"";
-  var days={};
-  d.piano.forEach(function(x){ if(x.date>last&&x.date>=from&&x.date<=today) days[x.date]=true; });
-  var count=Object.keys(days).length;
-  return {count:count,canRedeem:count>=4,from:from,today:today};
+  var daySet={};
+  d.piano.forEach(function(x){ if(x.date>last&&x.date<=today) daySet[x.date]=true; });
+  var days=Object.keys(daySet).sort();
+  var earnedAt="";
+  for(var i=0;i<days.length;i++){
+    var fromI=addDaysIso(days[i],-6), c=0;
+    days.forEach(function(x){ if(x>=fromI&&x<=days[i]) c++; });
+    if(c>=4){earnedAt=days[i];break;}
+  }
+  var counted=days.filter(function(x){return x>=from&&x<=today});
+  var count=earnedAt?4:counted.length;
+  return {count:count,canRedeem:!!earnedAt,earnedAt:earnedAt,from:from,today:today,counted:counted,lastRedeemedAt:last};
 }
 function pianoDots(k,count){
   var out="";
@@ -586,7 +594,8 @@ function pianoKidSection(k){
     :'<p class="empty-note">未有練琴紀錄。專心練一次，就記一次。</p>';
   return '<section class="section"><h2>練琴小音符</h2><p class="sub">最近 7 日專心練琴儲滿 4 次（每日最多計 1 次），就可以換一張貼紙。彈錯唔緊要，專心練先算。</p>'+
     pianoDots(k,Math.min(st.count,4))+
-    '<p style="font-size:19px;font-weight:800;margin:6px 0 14px">最近 7 日：'+st.count+' / 4 次'+(st.canRedeem?'　儲滿喇，等爸爸媽媽派貼紙！':"")+'</p>'+list+'</section>';
+    '<p style="font-size:19px;font-weight:800;margin:6px 0 14px">最近 7 日：'+st.count+' / 4 次'+(st.canRedeem?'　儲滿喇，等爸爸媽媽派貼紙！':"")+'</p>'+
+    (st.canRedeem?'<p class="sub" style="margin-top:-8px">已經儲滿，唔會過期，慢慢等爸爸媽媽派就得。</p>':"")+list+'</section>';
 }
 function renderKid(k){
   var d=kidData(k), count=d.stickers.length, next=nextMilestone(count);
@@ -750,6 +759,9 @@ function pianoTab(){
     '<div class="field"><label>邊個小朋友</label>'+segKid(k,"piano-kid")+'</div>'+
     pianoDots(k,Math.min(st.count,4))+
     '<p style="font-size:18px;font-weight:800;margin:4px 0 16px">最近 7 日：'+st.count+' / 4 次'+(st.canRedeem?'　可以換貼紙喇！':"")+'</p>'+
+    (st.canRedeem
+      ?'<p class="sub" style="margin-top:-10px">已經喺'+esc(fmtDate(st.earnedAt))+'儲滿，唔會過期。換咗之後，'+esc(fmtDate(st.earnedAt))+'之後嘅練習會計入下一輪。</p>'
+      :(st.counted.length?'<p class="sub" style="margin-top:-10px">最早計緊嗰次係'+esc(fmtDate(st.counted[0]))+'，計到'+esc(fmtDate(addDaysIso(st.counted[0],6)))+'為止；喺嗰日之前再練'+(4-st.count)+'次就儲滿。</p>':""))+
     '<div class="field"><label for="pianoDate">日期</label><input type="date" aria-label="練琴日期" id="pianoDate" value="'+today+'"></div>'+
     '<div class="field"><label for="pianoMinutes">練咗幾多分鐘</label><input type="text" id="pianoMinutes" inputmode="numeric" value="15" aria-label="練琴分鐘"></div>'+
     '<div class="field"><label for="pianoFocus">專心做到咩</label><input type="text" id="pianoFocus" maxlength="40" placeholder="例如：慢練難位" autocomplete="off">'+
@@ -1005,7 +1017,12 @@ document.addEventListener("click",function(ev){
     pd.piano.push({id:uid(),date:pdate,minutes:pmin,focus:pfocus});
     saveAndSync();
     var pst=pianoStatus(form.pianoKid);
-    toast(sameDay?"記好啦。嗰日已經計咗一次，進度 "+pst.count+" / 4":"記好啦！最近 7 日 "+pst.count+" / 4 次"+(pst.canRedeem?"，可以換貼紙喇！":""));
+    if(pst.canRedeem) toast("記好啦！已經儲滿 4 次，可以換貼紙喇！");
+    else if(pdate>todayHK()) toast("記好啦。日期係未來，嗰日到咗先會計入進度，而家 "+pst.count+" / 4");
+    else if(pdate<=(pd.pianoRedeemedAt||"")) toast("記好啦。嗰日已經換咗貼紙，唔再計入進度，而家 "+pst.count+" / 4");
+    else if(sameDay) toast("記好啦。嗰日已經計咗一次，進度 "+pst.count+" / 4");
+    else if(pst.counted.indexOf(pdate)<0) toast("記好啦。嗰日距離而家超過 7 日，唔會計入進度，而家 "+pst.count+" / 4");
+    else toast("記好啦！最近 7 日 "+pst.count+" / 4 次");
   }
   else if(act==="piano-delete"){
     var pid=el.getAttribute("data-id"), pd2=kidData(form.pianoKid);
@@ -1017,7 +1034,7 @@ document.addEventListener("click",function(ev){
     if(!rst.canRedeem){toast("未儲滿 4 次");return}
     if(rd.stickers.length>=20){toast(KIDS[rk].name+" 已經貼滿 20 張，請先開新一輪");return}
     rd.stickers.push({id:uid(),date:todayHK(),category:"自律習慣",text:"一星期專心練琴4次"});
-    rd.pianoRedeemedAt=todayHK();
+    rd.pianoRedeemedAt=rst.earnedAt||todayHK();
     saveAndSync();
     var rcount=rd.stickers.length;
     toast("換好啦！"+KIDS[rk].name+" 而家有 "+rcount+" 張貼紙");
