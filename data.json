@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-18T04:22:28.634Z",
+  "updatedAt": "2026-12-19T08:07:36.588Z",
   "settings": {
     "smallCelebration": "滿 5 張係全家小慶祝：一齊開一包 Pokémon 卡，開心分享！",
     "bigCelebration": "滿 20 張係全家大慶祝：揀一隻新陀螺做對戰夜主角，全家一齊玩！"
@@ -19,6 +19,12 @@
           "date": "2026-12-18",
           "category": "自律習慣",
           "text": "Welcome to Good Habit!"
+        },
+        {
+          "id": "mxu4wp70bx0s2m",
+          "date": "2026-12-19",
+          "category": "自律習慣",
+          "text": "專心練琴15分鐘"
         }
       ],
       "badges": [],
