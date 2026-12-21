@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T08:07:40.820Z",
+  "updatedAt": "2026-12-21T12:28:44.738Z",
   "settings": {
     "smallCelebration": "滿 5 張係全家小慶祝：一齊開一包 Pokémon 卡，開心分享！",
     "bigCelebration": "滿 20 張係全家大慶祝：揀一隻新陀螺做對戰夜主角，全家一齊玩！"
@@ -28,7 +28,16 @@
         }
       ],
       "badges": [],
-      "archive": []
+      "archive": [],
+      "piano": [
+        {
+          "id": "mxx93rz8b5ismo",
+          "date": "2026-12-20",
+          "minutes": 15,
+          "focus": ""
+        }
+      ],
+      "pianoRedeemedAt": "2026-12-19"
     },
     "jenson": {
       "round": 1,
@@ -52,7 +61,28 @@
         }
       ],
       "badges": [],
-      "archive": []
+      "archive": [],
+      "piano": [
+        {
+          "id": "mxx93kyb2qg8f3",
+          "date": "2026-12-21",
+          "minutes": 15,
+          "focus": ""
+        },
+        {
+          "id": "mxx940xiswwqx5",
+          "date": "2026-12-21",
+          "minutes": 15,
+          "focus": ""
+        },
+        {
+          "id": "mxx9485et6b8k4",
+          "date": "2026-12-20",
+          "minutes": 15,
+          "focus": ""
+        }
+      ],
+      "pianoRedeemedAt": "2026-12-19"
     }
   }
 }
