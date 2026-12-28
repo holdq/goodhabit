@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T14:10:23.482Z",
+  "updatedAt": "2026-12-28T14:10:30.682Z",
   "settings": {
     "smallCelebration": "滿 5 張係全家小慶祝：一齊開一包 Pokémon 卡，開心分享！",
     "bigCelebration": "滿 20 張係全家大慶祝：揀一隻新陀螺做對戰夜主角，全家一齊玩！"
@@ -102,6 +102,12 @@
         {
           "id": "mxx9485et6b8k4",
           "date": "2026-12-20",
+          "minutes": 15,
+          "focus": ""
+        },
+        {
+          "id": "my7cu26ytmi8k9",
+          "date": "2026-12-28",
           "minutes": 15,
           "focus": ""
         }
