@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T14:10:59.849Z",
+  "updatedAt": "2026-12-28T14:11:20.482Z",
   "settings": {
     "smallCelebration": "滿 5 張係全家小慶祝：一齊開一包 Pokémon 卡，開心分享！",
     "bigCelebration": "滿 20 張係全家大慶祝：揀一隻新陀螺做對戰夜主角，全家一齊玩！"
@@ -31,6 +31,12 @@
           "date": "2026-12-24",
           "category": "學習過程",
           "text": "勇敢挑戰「英熊谷」"
+        },
+        {
+          "id": "my7cv4matakmfc",
+          "date": "2026-12-28",
+          "category": "學習過程",
+          "text": "認真做奧數卷"
         }
       ],
       "badges": [],
